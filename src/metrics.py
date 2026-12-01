@@ -37,3 +37,14 @@ def recall(predicted, truth):
     if count_truth == 0:
         return 1.0
     return float(count_found / count_truth)
+
+def area_percent(mask):
+    """Crack area as a percentage of the whole image (mask is 0/1)."""
+    count_crack = np.sum(mask == 1)
+    count_all = mask.size
+    return float(count_crack / count_all * 100)
+
+
+def area_error(predicted, truth):
+    """Absolute difference between the predicted and the true crack area, in percent."""
+    return abs(area_percent(predicted) - area_percent(truth))
