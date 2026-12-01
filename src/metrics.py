@@ -48,3 +48,27 @@ def area_percent(mask):
 def area_error(predicted, truth):
     """Absolute difference between the predicted and the true crack area, in percent."""
     return abs(area_percent(predicted) - area_percent(truth))
+
+
+def mse(image_a, image_b):
+    """Mean squared error between two images of the same size.
+
+    The images are converted to float first: with uint8, 100 - 110 would give 246.
+    """
+    a = image_a.astype(np.float64)
+    b = image_b.astype(np.float64)
+
+    difference = a - b
+    squared = difference * difference
+    return float(np.mean(squared))
+
+
+def psnr(image_a, image_b):
+    """Peak signal-to-noise ratio in dB for 8-bit images: 10 * log10(255^2 / MSE).
+
+    Identical images have MSE = 0, so the PSNR is infinite.
+    """
+    error = mse(image_a, image_b)
+    if error == 0:
+        return float("inf")
+    return float(10 * np.log10(255 * 255 / error))
