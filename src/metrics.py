@@ -1,0 +1,23 @@
+"""Metrics used everywhere in the project: IoU, recall, area error, MSE and PSNR.
+
+Owner: Mohamed Waly (took over the Morphology & Evaluation work package)
+"""
+
+import numpy as np
+
+
+def iou(predicted, truth):
+    """Intersection over Union between two 0/1 masks.
+
+    IoU = (pixels that are 1 in both) / (pixels that are 1 in at least one).
+    If both masks have no crack at all, they agree perfectly, so the result is 1.
+    """
+    both = np.logical_and(predicted == 1, truth == 1)
+    either = np.logical_or(predicted == 1, truth == 1)
+
+    count_both = np.sum(both)
+    count_either = np.sum(either)
+
+    if count_either == 0:
+        return 1.0
+    return float(count_both / count_either)
