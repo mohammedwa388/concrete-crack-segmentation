@@ -21,3 +21,19 @@ def iou(predicted, truth):
     if count_either == 0:
         return 1.0
     return float(count_both / count_either)
+
+
+def recall(predicted, truth):
+    """Share of the true crack pixels that the prediction found.
+
+    recall = (pixels that are 1 in both) / (pixels that are 1 in the truth).
+    If the truth has no crack, there is nothing to miss, so the result is 1.
+    """
+    found = np.logical_and(predicted == 1, truth == 1)
+
+    count_found = np.sum(found)
+    count_truth = np.sum(truth == 1)
+
+    if count_truth == 0:
+        return 1.0
+    return float(count_found / count_truth)
