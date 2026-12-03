@@ -1,4 +1,8 @@
 
+"""Histograms and lighting of a typical and a difficult development image.
+
+Run from the project folder:  python experiments/histogram_analysis.py
+"""
 
 import sys
 from pathlib import Path
@@ -12,6 +16,7 @@ import enhancement
 FIGURES = Path(__file__).resolve().parent / "figures"
 FIGURES.mkdir(exist_ok=True)
 
+# 001 looks normal; 610 has a very bright top and uneven light. Both are in the dev set.
 CHOSEN = {"001": "typical", "610": "difficult"}
 
 pairs = data.list_pairs()
