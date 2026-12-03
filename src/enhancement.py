@@ -44,3 +44,9 @@ def histogram_equalization_np(image: np.ndarray) -> np.ndarray:
     lut = (cdf_masked - cdf_min) * 255.0 / (image.size - cdf_min)
     lut = np.ma.filled(lut, 0).astype(np.uint8)
     return lut[image]
+
+
+def histogram_np(image: np.ndarray) -> np.ndarray:
+
+    counts = np.bincount(image.ravel(), minlength=256)
+    return counts
