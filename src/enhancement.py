@@ -44,3 +44,27 @@ def histogram_equalization_np(image: np.ndarray) -> np.ndarray:
     lut = (cdf_masked - cdf_min) * 255.0 / (image.size - cdf_min)
     lut = np.ma.filled(lut, 0).astype(np.uint8)
     return lut[image]
+
+
+def histogram_np(image: np.ndarray) -> np.ndarray:
+
+    counts = np.bincount(image.ravel(), minlength=256)
+    return counts
+
+def quarter_means_np(image: np.ndarray) -> dict:
+    """Average brightness of the four quarters of the image.
+
+    A big difference between quarters means the lighting is uneven,
+    so one fixed threshold cannot work for the whole image.
+    """
+    height, width = image.shape
+    middle_row = height // 2
+    middle_col = width // 2
+
+    means = {
+        "top_left": float(image[:middle_row, :middle_col].mean()),
+        "top_right": float(image[:middle_row, middle_col:].mean()),
+        "bottom_left": float(image[middle_row:, :middle_col].mean()),
+        "bottom_right": float(image[middle_row:, middle_col:].mean()),
+    }
+    return means
