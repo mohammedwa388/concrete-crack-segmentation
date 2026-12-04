@@ -80,3 +80,24 @@ def quarter_means_np(image: np.ndarray) -> dict:
         "bottom_right": float(image[middle_row:, middle_col:].mean()),
     }
     return means
+
+
+
+def mean_filter_np(image: np.ndarray, size: int = 3) -> np.ndarray:
+    """Average of the size x size neighbours of every pixel (NumPy version of cv2.blur).
+
+    The image is padded by repeating its edge pixels (like cv2.BORDER_REPLICATE),
+    then the size x size shifted copies are added up and divided by size * size.
+    """
+    half = size // 2
+    padded = np.pad(image.astype(np.float64), half, mode="edge")
+    height, width = image.shape
+
+    total = np.zeros((height, width))
+    for dy in range(size):
+        for dx in range(size):
+            total = total + padded[dy : dy + height, dx : dx + width]
+
+    mean = total / (size * size)
+    return np.clip(np.round(mean), 0, 255).astype(np.uint8)
+
