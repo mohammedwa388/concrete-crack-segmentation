@@ -1,3 +1,10 @@
+
+"""Point transformations, histograms and spatial filters.
+
+Owner: Ahmed Ashraf (Enhancement Engineer)
+"""
+
+import cv2
 import numpy as np
 
 
@@ -47,9 +54,14 @@ def histogram_equalization_np(image: np.ndarray) -> np.ndarray:
 
 
 def histogram_np(image: np.ndarray) -> np.ndarray:
+    """Count how many pixels have each gray value 0..255 (NumPy version of cv2.calcHist).
 
+    np.bincount counts how many times each whole number appears;
+    minlength=256 makes sure there is a box for every value, even if it never appears.
+    """
     counts = np.bincount(image.ravel(), minlength=256)
     return counts
+
 
 def quarter_means_np(image: np.ndarray) -> dict:
     """Average brightness of the four quarters of the image.
