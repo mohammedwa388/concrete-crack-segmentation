@@ -101,3 +101,25 @@ def mean_filter_np(image: np.ndarray, size: int = 3) -> np.ndarray:
     mean = total / (size * size)
     return np.clip(np.round(mean), 0, 255).astype(np.uint8)
 
+def median_filter_np(image: np.ndarray, size: int = 3) -> np.ndarray:
+    """Middle value of the size x size neighbours of every pixel (NumPy cv2.medianBlur).
+
+    The shifted copies are stacked on top of each other, so every pixel has a column of
+    size * size neighbours, and np.median picks the middle one of each column.
+    """
+    half = size // 2
+    padded = np.pad(image, half, mode="edge")
+    height, width = image.shape
+
+    neighbours = []
+    for dy in range(size):
+        for dx in range(size):
+            neighbours.append(padded[dy : dy + height, dx : dx + width])
+
+    stack = np.stack(neighbours)
+    return np.median(stack, axis=0).astype(np.uint8)
+
+
+def gaussian_filter(image: np.ndarray, size: int = 3) -> np.ndarray:
+    """Gaussian smoothing with OpenCV; sigma is worked out from the kernel size."""
+    return cv2.GaussianBlur(image, (size, size), 0, borderType=cv2.BORDER_REPLICATE)
