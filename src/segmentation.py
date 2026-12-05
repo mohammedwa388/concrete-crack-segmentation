@@ -66,3 +66,35 @@ def convolve_np(image, kernel):
         for dx in range(k_cols):
             result = result + kernel[dy, dx] * padded[dy : dy + height, dx : dx + width]
     return result
+
+
+# Edge masks from the lectures. Roberts is 2 x 2, so it sits inside a 3 x 3 of zeros.
+ROBERTS_X = np.array([[0, 0, 0], [0, 1, 0], [0, 0, -1]], dtype=np.float64)
+ROBERTS_Y = np.array([[0, 0, 0], [0, 0, 1], [0, -1, 0]], dtype=np.float64)
+PREWITT_X = np.array([[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]], dtype=np.float64)
+PREWITT_Y = PREWITT_X.T
+SOBEL_X = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=np.float64)
+SOBEL_Y = SOBEL_X.T
+LAPLACIAN = np.array([[0, 1, 0], [1, -4, 1], [0, 1, 0]], dtype=np.float64)
+
+
+def gradient_magnitude(image, kernel_x, kernel_y):
+    """Edge strength:  sqrt(gx^2 + gy^2)  where gx, gy come from the two masks."""
+    gx = convolve_np(image, kernel_x)
+    gy = convolve_np(image, kernel_y)
+    return np.sqrt(gx * gx + gy * gy)
+
+
+def roberts_edges(image):
+    """Roberts cross gradient magnitude."""
+    return gradient_magnitude(image, ROBERTS_X, ROBERTS_Y)
+
+
+def prewitt_edges(image):
+    """Prewitt gradient magnitude."""
+    return gradient_magnitude(image, PREWITT_X, PREWITT_Y)
+
+
+def sobel_edges(image):
+    """Sobel gradient magnitude (Sobel gives the centre row/column a weight of 2)."""
+    return gradient_magnitude(image, SOBEL_X, SOBEL_Y)
