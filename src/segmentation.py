@@ -98,3 +98,22 @@ def prewitt_edges(image):
 def sobel_edges(image):
     """Sobel gradient magnitude (Sobel gives the centre row/column a weight of 2)."""
     return gradient_magnitude(image, SOBEL_X, SOBEL_Y)
+
+
+def laplacian_edges(image):
+    """Absolute Laplacian (second derivative): large where the brightness changes suddenly."""
+    return np.abs(convolve_np(image, LAPLACIAN))
+
+
+def log_edges(image, sigma=2.0):
+    """Laplacian of Gaussian (LoG): Gaussian smoothing first, so noise gives fewer edges."""
+    smooth = cv2.GaussianBlur(image.astype(np.float64), (0, 0), sigma,
+                              borderType=cv2.BORDER_REPLICATE)
+    return np.abs(convolve_np(smooth, LAPLACIAN))
+
+
+def strongest_pixels(response, percent=2.0):
+    """Turn an edge-strength map into a 0/1 mask: keep the strongest `percent` % of pixels."""
+    limit = np.percentile(response, 100 - percent)
+    mask = response >= limit
+    return mask.astype(np.uint8)
