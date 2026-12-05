@@ -4,7 +4,7 @@ Owner: Yahia (Segmentation Engineer)
 """
 
 import numpy as np
-
+import cv2
 
 def fixed_threshold(image, value=127):
     """Mark every pixel darker than `value` as crack (1); everything else is 0.
@@ -47,3 +47,22 @@ def otsu_threshold(image):
     t = otsu_threshold_value(image)
     mask = image <= t
     return mask.astype(np.uint8)
+
+
+def convolve_np(image, kernel):
+    """Slide a small kernel over the image and add up kernel x pixels (NumPy cv2.filter2D).
+
+    Like cv2.filter2D this is correlation (the kernel is not flipped). The image is padded by
+    repeating its edge pixels. The result is float64, so negative answers are kept.
+    """
+    k_rows, k_cols = kernel.shape
+    pad_r = k_rows // 2
+    pad_c = k_cols // 2
+    padded = np.pad(image.astype(np.float64), ((pad_r, pad_r), (pad_c, pad_c)), mode="edge")
+    height, width = image.shape
+
+    result = np.zeros((height, width))
+    for dy in range(k_rows):
+        for dx in range(k_cols):
+            result = result + kernel[dy, dx] * padded[dy : dy + height, dx : dx + width]
+    return result
