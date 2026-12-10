@@ -117,3 +117,16 @@ def strongest_pixels(response, percent=2.0):
     limit = np.percentile(response, 100 - percent)
     mask = response >= limit
     return mask.astype(np.uint8)
+
+
+def adaptive_threshold(image, block_size=31, c=30):
+    """Adaptive (local mean) threshold: a pixel is crack if it is darker than the average of
+    its block_size x block_size neighbourhood by at least c gray levels.
+
+    Every pixel gets its own threshold, so uneven lighting does not matter. It gives the same
+    mask as cv2.adaptiveThreshold with ADAPTIVE_THRESH_MEAN_C and THRESH_BINARY_INV.
+    """
+    local_mean = cv2.blur(image.astype(np.float64), (block_size, block_size),
+                          borderType=cv2.BORDER_REPLICATE)
+    mask = image <= np.round(local_mean) - c
+    return mask.astype(np.uint8)
