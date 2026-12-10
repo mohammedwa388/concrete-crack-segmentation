@@ -2,7 +2,7 @@
 
 Owner: Mohamed Hosny (Restoration & Frequency Engineer)
 """
-
+import cv2
 import numpy as np
 
 
@@ -39,3 +39,40 @@ def add_noise(image, kind, level, seed=0):
 
     noisy = np.clip(noisy, 0, 255)
     return noisy.astype(np.uint8)
+
+
+ def _neighbour_stack(image, size):
+    """All size x size neighbours of every pixel, stacked: shape (size * size, height, width).
+
+    The image is padded by repeating its edge pixels (like cv2.BORDER_REPLICATE).
+    """
+    half = size // 2
+    padded = np.pad(image.astype(np.float64), half, mode="edge")
+    height, width = image.shape
+
+    layers = []
+    for dy in range(size):
+        for dx in range(size):
+            layers.append(padded[dy : dy + height, dx : dx + width])
+    return np.stack(layers)
+
+
+def _to_uint8(values):
+    """Round, keep inside 0..255 and turn back into a uint8 image."""
+    return np.clip(np.round(values), 0, 255).astype(np.uint8)
+
+
+def arithmetic_mean_filter(image, size=3):
+    """Arithmetic mean filter (Lecture 6): the average of the neighbours, with OpenCV."""
+    return cv2.blur(image, (size, size), borderType=cv2.BORDER_REPLICATE)
+
+
+def geometric_mean_filter_np(image, size=3):
+    """Geometric mean filter (Lecture 6): (product of the neighbours) ^ (1 / number of them).
+
+    Computed as exp(mean(log(f + 1))) - 1: the log turns the product into a sum,
+    and the +1 stops one black pixel (0) from making the whole product 0.
+    """
+    stack = _neighbour_stack(image, size)
+    result = np.exp(np.mean(np.log(stack + 1), axis=0)) - 1
+    return _to_uint8(result)
