@@ -87,3 +87,26 @@ def contraharmonic_mean_filter_np(image, size=3, q=1.5):
     top = np.sum(stack ** (q + 1), axis=0)
     bottom = np.sum(stack**q, axis=0)
     return _to_uint8(top / bottom - 1)
+
+def median_filter(image, size=3):
+    """Median filter (Lecture 6): the middle neighbour, with OpenCV."""
+    return cv2.medianBlur(image, size)
+
+
+def max_filter_np(image, size=3):
+    """Max filter (Lecture 6): the brightest neighbour. Removes pepper noise (= cv2.dilate)."""
+    stack = _neighbour_stack(image, size)
+    return np.max(stack, axis=0).astype(np.uint8)
+
+
+def min_filter_np(image, size=3):
+    """Min filter (Lecture 6): the darkest neighbour. Removes salt noise (= cv2.erode)."""
+    stack = _neighbour_stack(image, size)
+    return np.min(stack, axis=0).astype(np.uint8)
+
+
+def midpoint_filter(image, size=3):
+    """Midpoint filter (Lecture 6): halfway between the darkest and the brightest neighbour."""
+    stack = _neighbour_stack(image, size)
+    result = (np.max(stack, axis=0) + np.min(stack, axis=0)) / 2
+    return _to_uint8(result)
