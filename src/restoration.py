@@ -41,7 +41,7 @@ def add_noise(image, kind, level, seed=0):
     return noisy.astype(np.uint8)
 
 
- def _neighbour_stack(image, size):
+def _neighbour_stack(image, size):
     """All size x size neighbours of every pixel, stacked: shape (size * size, height, width).
 
     The image is padded by repeating its edge pixels (like cv2.BORDER_REPLICATE).
@@ -111,8 +111,8 @@ def midpoint_filter(image, size=3):
     result = (np.max(stack, axis=0) + np.min(stack, axis=0)) / 2
     return _to_uint8(result)
 
-    def alpha_trimmed_mean_filter_np(image, size=3, d=2):
-     """Alpha-trimmed mean filter (Lecture 6).
+def alpha_trimmed_mean_filter_np(image, size=3, d=2):
+    """Alpha-trimmed mean filter (Lecture 6).
 
     Sort the neighbours, drop the d/2 darkest and the d/2 brightest, and average the rest.
     d = 0 gives the mean; d = size * size - 1 gives the median.
