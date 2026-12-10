@@ -76,3 +76,14 @@ def geometric_mean_filter_np(image, size=3):
     stack = _neighbour_stack(image, size)
     result = np.exp(np.mean(np.log(stack + 1), axis=0)) - 1
     return _to_uint8(result)
+
+def contraharmonic_mean_filter_np(image, size=3, q=1.5):
+    """Contraharmonic mean filter (Lecture 6):  sum(f ^ (q + 1)) / sum(f ^ q).
+
+    q > 0 removes pepper (black) noise, q < 0 removes salt (white) noise.
+    1 is added first so that 0 is never raised to a negative power.
+    """
+    stack = _neighbour_stack(image, size) + 1
+    top = np.sum(stack ** (q + 1), axis=0)
+    bottom = np.sum(stack**q, axis=0)
+    return _to_uint8(top / bottom - 1)
