@@ -110,3 +110,14 @@ def midpoint_filter(image, size=3):
     stack = _neighbour_stack(image, size)
     result = (np.max(stack, axis=0) + np.min(stack, axis=0)) / 2
     return _to_uint8(result)
+
+    def alpha_trimmed_mean_filter_np(image, size=3, d=2):
+     """Alpha-trimmed mean filter (Lecture 6).
+
+    Sort the neighbours, drop the d/2 darkest and the d/2 brightest, and average the rest.
+    d = 0 gives the mean; d = size * size - 1 gives the median.
+    """
+    stack = np.sort(_neighbour_stack(image, size), axis=0)
+    cut = d // 2
+    kept = stack[cut : stack.shape[0] - cut]
+    return _to_uint8(np.mean(kept, axis=0))
