@@ -1,0 +1,9 @@
+run_id,date,author,pipeline,stage,method,params,seed,seconds_per_image,dev_iou_mean,dev_iou_std,dev_recall_mean
+1,2026-12-10 17:22,Mohamed Waly,trivial baseline,segmentation,fixed threshold,threshold=127,42,0.001,0.449,0.193,0.606
+2,2026-12-10 17:22,Mohamed Waly,simple baseline,segmentation,otsu + 3x3 opening,threshold=None,42,0.006,0.071,0.154,0.869
+3,2026-12-10 17:22,Mohamed Waly,A,enhancement + threshold,stretch,threshold=80,42,0.007,0.395,0.121,0.421
+4,2026-12-10 17:22,Mohamed Waly,A,enhancement + threshold,stretch,threshold=100,42,0.007,0.463,0.146,0.537
+5,2026-12-10 17:22,Mohamed Waly,A,enhancement + threshold,stretch,threshold=120,42,0.007,0.448,0.192,0.647
+6,2026-12-10 17:22,Mohamed Waly,A,enhancement + threshold,equalize,threshold=2,42,0.015,0.445,0.12,0.506
+7,2026-12-10 17:22,Mohamed Waly,A,enhancement + threshold,equalize,threshold=4,42,0.015,0.43,0.146,0.651
+8,2026-12-10 17:22,Mohamed Waly,A,enhancement + threshold,equalize,threshold=6,42,0.015,0.348,0.134,0.692
