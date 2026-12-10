@@ -49,3 +49,16 @@ def gaussian_lowpass(shape, d0):
 def highpass(lowpass_filter):
     """Any high-pass filter is 1 minus the matching low-pass filter."""
     return 1 - lowpass_filter
+
+def apply_frequency_filter(image, filter_mask):
+    """Filter an image in the frequency domain (Lecture 5).
+
+    1) DFT and shift, so the zero frequency sits in the centre (like the spectrum).
+    2) Multiply by the filter:  G(u, v) = H(u, v) * F(u, v).
+    3) Shift back and inverse DFT; keep the real part and return a uint8 image.
+    A high-pass result has negative values, which become 0 here (black).
+    """
+    f = np.fft.fftshift(np.fft.fft2(image.astype(np.float64)))
+    g = f * filter_mask
+    result = np.real(np.fft.ifft2(np.fft.ifftshift(g)))
+    return np.clip(np.round(result), 0, 255).astype(np.uint8)
