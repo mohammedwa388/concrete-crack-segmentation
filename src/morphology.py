@@ -55,3 +55,12 @@ def dilate_np(mask, element):
             if element[dy, dx] == 1:
                 result = result | padded[dy : dy + height, dx : dx + width]
     return result
+
+def opening(mask, element):
+    """Opening = erosion, then dilation: removes specks smaller than the element."""
+    return dilate_np(erode_np(mask, element), element)
+
+
+def closing(mask, element):
+    """Closing = dilation, then erosion: fills small gaps and joins broken crack pieces."""
+    return erode_np(dilate_np(mask, element), element)
