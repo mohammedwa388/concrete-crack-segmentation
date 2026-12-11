@@ -91,3 +91,24 @@ def remove_small_objects(mask, min_area):
         if stats[label, cv2.CC_STAT_AREA] >= min_area:
             keep[label] = 1
     return keep[labels]
+
+def measure(mask):
+    """Count the crack pieces, the crack area (%) and the box around all crack pixels."""
+    count, labels = cv2.connectedComponents(mask, connectivity=8)
+    area_percent = float(mask.sum() / mask.size * 100)
+
+    rows, cols = np.nonzero(mask)
+    if len(rows) == 0:
+        box = None
+    else:
+        # box = (left x, top y, right x, bottom y)
+        box = (int(cols.min()), int(rows.min()), int(cols.max()), int(rows.max()))
+
+    return {"pieces": count - 1, "area_percent": area_percent, "box": box}
+
+
+def decide(area_percent, limit=0.5):
+    """The final decision: a crack covering more than `limit` percent needs an inspection."""
+    if area_percent > limit:
+        return "needs inspection"
+    return "no action"
