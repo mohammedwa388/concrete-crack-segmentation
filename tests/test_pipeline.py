@@ -1,4 +1,4 @@
-"""Check Ahmed's point transformations (by hand and against OpenCV) and Pipeline A.
+"""Check Ahmed's point transformations (by hand and against OpenCV) and Pipelines A, B, C.
 
 Run with:  python tests/test_pipeline.py
 """
@@ -52,10 +52,57 @@ def test_pipeline_a_gives_a_mask():
         assert set(np.unique(mask)) <= {0, 1}
 
 
+def wall_with_crack():
+    """A 60 x 80 wall that gets darker from left to right, with a dark crack in rows 29-31.
+
+    The crack has a 1-pixel gap at column 40, and there are 3 dark specks (wall texture).
+    Returns the image and the true crack mask (gap included).
+    """
+    columns = np.arange(80)
+    image = np.tile(200 - columns, (60, 1))          # 200 on the left, 121 on the right
+    truth = np.zeros((60, 80), dtype=np.uint8)
+    truth[29:32, 10:70] = 1
+    image[29:32, 10:70] = image[29:32, 10:70] - 70   # the crack: 3 rows, 70 darker
+    image[29:32, 40] = image[29:32, 40] + 70         # the gap in the crack
+    for row, col in [(8, 15), (50, 30), (12, 60)]:
+        image[row, col] = image[row, col] - 70       # three one-pixel specks
+    return image.astype(np.uint8), truth
+
+
+def test_every_stage_option_runs():
+    for method in ["none", "stretch", "equalize"]:
+        assert pipeline.enhance_image(RANDOM_IMAGE, method).dtype == np.uint8
+    for method in ["none", "median", "gaussian", "frequency"]:
+        smoothed = pipeline.smooth_image(RANDOM_IMAGE, method)
+        assert smoothed.shape == RANDOM_IMAGE.shape
+        assert smoothed.dtype == np.uint8
+
+
+def test_pipeline_b_finds_the_crack_on_uneven_light():
+    image, truth = wall_with_crack()
+    mask = pipeline.pipeline_b(image)
+    found = (mask == 1) & (truth == 1)
+    assert found.sum() >= 160      # the true crack has 180 pixels (3 of them are the gap)
+    assert mask[:20].sum() == 0    # top rows: plain wall (the median removed the 2 specks)
+
+
+def test_pipeline_c_cleans_the_mask():
+    image, truth = wall_with_crack()
+    mask_b = pipeline.pipeline_b(image, smooth="none")
+    mask_c = pipeline.pipeline_c(image, smooth="none")
+    pieces_b = cv2.connectedComponents(mask_b)[0] - 1
+    pieces_c = cv2.connectedComponents(mask_c)[0] - 1
+    assert pieces_b == 5           # 2 crack pieces (because of the gap) + 3 specks
+    assert pieces_c == 1           # closing joined the crack, small groups were removed
+    assert mask_c[30, 40] == 1     # the gap is now crack
+
+
 if __name__ == "__main__":
     tests = [test_negative_by_hand, test_gamma_one_changes_nothing,
              test_log_keeps_black_and_white, test_contrast_stretching_by_hand,
-             test_equalization_close_to_opencv, test_pipeline_a_gives_a_mask]
+             test_equalization_close_to_opencv, test_pipeline_a_gives_a_mask,
+             test_every_stage_option_runs, test_pipeline_b_finds_the_crack_on_uneven_light,
+             test_pipeline_c_cleans_the_mask]
     for test in tests:
         test()
         print("passed:", test.__name__)
