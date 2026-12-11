@@ -64,3 +64,30 @@ def opening(mask, element):
 def closing(mask, element):
     """Closing = dilation, then erosion: fills small gaps and joins broken crack pieces."""
     return erode_np(dilate_np(mask, element), element)
+
+def fill_holes(mask):
+    """Fill background pockets that are completely surrounded by crack.
+
+    The background that touches the image border is flooded from a corner; any background
+    the flood cannot reach is a hole, and it becomes crack.
+    """
+    height, width = mask.shape
+    framed = np.zeros((height + 2, width + 2), dtype=np.uint8)   # 1-pixel frame of background
+    framed[1:-1, 1:-1] = mask
+    flood_mask = np.zeros((height + 4, width + 4), dtype=np.uint8)
+    cv2.floodFill(framed, flood_mask, (0, 0), 1)
+    holes = framed[1:-1, 1:-1] == 0
+    return mask | holes.astype(np.uint8)
+
+
+def remove_small_objects(mask, min_area):
+    """Delete every connected group of crack pixels smaller than min_area pixels.
+
+    Pixels are connected through their 8 neighbours (8-adjacency, Lecture 2).
+    """
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    keep = np.zeros(count, dtype=np.uint8)        # keep[label] = 1 means "this group stays"
+    for label in range(1, count):                 # label 0 is the background
+        if stats[label, cv2.CC_STAT_AREA] >= min_area:
+            keep[label] = 1
+    return keep[labels]
