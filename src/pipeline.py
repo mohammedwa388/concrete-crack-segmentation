@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 import enhancement
 import frequency
+import morphology
 import segmentation
 
 
@@ -79,3 +80,24 @@ def pipeline_b(image, enhance="stretch", smooth="median", smooth_size=3, d0=60,
     enhanced = enhance_image(image, enhance)
     smoothed = smooth_image(enhanced, smooth, smooth_size, d0)
     return segmentation.adaptive_threshold(smoothed, block_size, c)
+
+
+def clean_mask(mask, se_shape="square", se_size=5, min_area=30):
+    """Morphological clean-up of a 0/1 mask (the extra stage of Pipeline C).
+
+    1) closing joins broken pieces of a crack
+    2) holes inside the crack are filled
+    3) groups smaller than min_area pixels are removed (specks of wall texture)
+    """
+    element = morphology.structuring_element(se_shape, se_size)
+    mask = morphology.closing(mask, element)
+    mask = morphology.fill_holes(mask)
+    mask = morphology.remove_small_objects(mask, min_area)
+    return mask
+
+
+def pipeline_c(image, enhance="stretch", smooth="median", smooth_size=3, d0=60,
+               block_size=31, c=30, se_shape="square", se_size=5, min_area=30):
+    """Pipeline C = Pipeline B + morphological clean-up.  Out: uint8 mask of 0/1."""
+    mask = pipeline_b(image, enhance, smooth, smooth_size, d0, block_size, c)
+    return clean_mask(mask, se_shape, se_size, min_area)
