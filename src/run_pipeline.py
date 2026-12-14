@@ -36,3 +36,29 @@ def load_image(path, scale=0.25):
     if image is None:
         raise FileNotFoundError("Could not read " + str(path))
     return cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+
+
+def process(image, config):
+    """Run the 4 stages of Pipeline C one by one and time each of them.
+
+    Returns the 0/1 mask and a dictionary: stage name -> seconds.
+    """
+    times = {}
+    start = time.time()
+    enhanced = pipeline.enhance_image(image, config["enhance"])
+    times["enhancement"] = time.time() - start
+
+    start = time.time()
+    smoothed = pipeline.smooth_image(enhanced, config["smooth"], config["smooth_size"],
+                                     config["d0"])
+    times["noise removal"] = time.time() - start
+
+    start = time.time()
+    mask = segmentation.adaptive_threshold(smoothed, config["block_size"], config["c"])
+    times["threshold"] = time.time() - start
+
+    start = time.time()
+    mask = pipeline.clean_mask(mask, config["se_shape"], config["se_size"],
+                               config["min_area"])
+    times["clean-up"] = time.time() - start
+    return mask, times
