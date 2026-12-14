@@ -62,3 +62,22 @@ def process(image, config):
                                config["min_area"])
     times["clean-up"] = time.time() - start
     return mask, times
+
+
+def save_result(image, mask, title, path):
+    """Save 3 pictures side by side: the photo, the mask, and the crack drawn in red."""
+    overlay = cv2.cvtColor(image, cv2.COLOR_GRAY2RGB)
+    overlay[mask == 1] = [255, 0, 0]
+    pictures = [image, mask, overlay]
+    titles = ["photo", "crack mask", title]
+    plt.figure(figsize=(12, 5))
+    for i in range(3):
+        plt.subplot(1, 3, i + 1)
+        if i == 2:
+            plt.imshow(pictures[i])
+        else:
+            plt.imshow(pictures[i], cmap="gray")
+        plt.title(titles[i])
+        plt.axis("off")
+    plt.savefig(path, dpi=80, bbox_inches="tight")
+    plt.close()
