@@ -1,0 +1,11 @@
+{
+    "enhance": "stretch",
+    "smooth": "frequency",
+    "smooth_size": 3,
+    "d0": 90,
+    "block_size": 91,
+    "c": 30,
+    "se_shape": "square",
+    "se_size": 7,
+    "min_area": 60
+}
