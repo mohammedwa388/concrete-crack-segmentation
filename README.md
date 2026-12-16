@@ -6,7 +6,7 @@ A classical image-processing pipeline (no machine learning) that takes a raw pho
 concrete surface, marks the cracked pixels, measures the cracked area and decides whether
 the wall needs inspection.
 
-> Status: **final evaluation done** Sections marked _TBD_ are filled in as the
+> Status: **Week 4 — final evaluation done.** Sections marked *TBD* are filled in as the
 > project advances.
 
 ---
@@ -113,17 +113,21 @@ Final evaluation on the **137 test images**, run once with the settings in
 [`configs/pipeline_c.json`](configs/pipeline_c.json), which were chosen on the 321
 development images only (`experiments/final_test.py`).
 
+On the 321 development images the same Pipeline C scored 0.636, so the test result
+(0.624) shows the settings were not fitted to the development set. The whole test set
+runs in about 31 seconds (0.23 s per image).
+
 | Pipeline                                               | IoU (mean ± std) | Recall | Area error (%) | Time / image (s) |
 | ------------------------------------------------------ | ---------------- | ------ | -------------- | ---------------- |
-| Trivial baseline (threshold 127)                       | **_ ± _**        | \_\_\_ | \_\_\_         | \_\_\_           |
-| Simple baseline (Otsu + 3×3 opening)                   | **_ ± _**        | \_\_\_ | \_\_\_         | \_\_\_           |
-| Pipeline A (contrast stretching + threshold 100)       | **_ ± _**        | \_\_\_ | \_\_\_         | \_\_\_           |
-| Pipeline B (+ frequency low-pass + adaptive threshold) | **_ ± _**        | \_\_\_ | \_\_\_         | \_\_\_           |
-| Pipeline C (+ morphological clean-up)                  | **_ ± _**        | \_\_\_ | \_\_\_         | \_\_\_           |
+| Trivial baseline (threshold 127) | 0.434 ± 0.188 | 0.610 | 3.218 | 0.001 |
+| Simple baseline (Otsu + 3×3 opening) | 0.051 ± 0.110 | 0.878 | 37.803 | 0.008 |
+| Pipeline A (contrast stretching + threshold 100) | 0.450 ± 0.155 | 0.543 | 1.214 | 0.007 |
+| Pipeline B (+ frequency low-pass + adaptive threshold) | 0.602 ± 0.118 | 0.731 | 0.296 | 0.181 |
+| Pipeline C (+ morphological clean-up) | **0.624 ± 0.134** | **0.737** | **0.292** | 0.227 |
 
 More results (development set): the studies in `experiments/findings_*.md`, the four
 ablations in [`experiments/ablations.md`](experiments/ablations.md), the noise robustness in
-[`experiments/findings_noise.md`](experiments/findings_noise.md) and the failure analysis
+[`experiments/findings_noise_robustness.md`](experiments/findings_noise_robustness.md) and the failure analysis
 in [`experiments/findings_failures.md`](experiments/findings_failures.md). Every run is in
 [`experiments/log.csv`](experiments/log.csv).
 
