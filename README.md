@@ -6,7 +6,7 @@ A classical image-processing pipeline (no machine learning) that takes a raw pho
 concrete surface, marks the cracked pixels, measures the cracked area and decides whether
 the wall needs inspection.
 
-> Status: **Week 1 — foundation in progress.** Sections marked *TBD* are filled in as the
+> Status: **Week 4 — final evaluation done.** Sections marked *TBD* are filled in as the
 > project advances.
 
 ---
@@ -22,12 +22,12 @@ site visit.
 
 ### Input, output and metric
 
-| Item | Definition |
-|---|---|
-| Input | RGB photo, `uint8` 0–255, converted to grayscale and resized (size *TBD* from the resolution study) |
-| Output | Binary crack mask (0/1, same size as the input), crack area (%), decision |
-| Primary metric | **IoU** = \|A ∩ B\| / \|A ∪ B\| between predicted and ground-truth crack pixels |
-| Secondary metrics | Crack recall (share of true crack pixels found), absolute area error (%) |
+| Item              | Definition                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| Input             | RGB photo, `uint8` 0–255, converted to grayscale and resized (size _TBD_ from the resolution study) |
+| Output            | Binary crack mask (0/1, same size as the input), crack area (%), decision                           |
+| Primary metric    | **IoU** = \|A ∩ B\| / \|A ∪ B\| between predicted and ground-truth crack pixels                     |
+| Secondary metrics | Crack recall (share of true crack pixels found), absolute area error (%)                            |
 
 **Why IoU:** cracks cover a small fraction of each image, so pixel accuracy is misleading
 (predicting "no crack" everywhere would still score above 90 %). IoU ignores the true
@@ -41,7 +41,7 @@ black-and-white mask marking the crack pixels.
 
 - Source: <https://data.mendeley.com/datasets/jwsn7tfbrp/1>
 - Licence: CC BY 4.0
-- Citation: Özgenel, Ç. F. (2019). *Concrete Crack Segmentation Dataset*, Version 1.
+- Citation: Özgenel, Ç. F. (2019). _Concrete Crack Segmentation Dataset_, Version 1.
   Mendeley Data. DOI: 10.17632/jwsn7tfbrp.1
 
 Raw data is **not** stored in this repository. See [`data/README.md`](data/README.md) for
@@ -49,13 +49,13 @@ download instructions.
 
 ## 3. Team
 
-| Member | Role | Work package | Main files |
-|---|---|---|---|
-| Mohamed Waly | Tech Lead + Data & Baselines | Problem formulation, repo, integration, loading, split | `src/data.py`, `configs/`, `README.md` |
-| Ahmed Ashraf | Enhancement Engineer | Histograms, point transforms, smoothing & sharpening | `src/enhancement.py` |
-| Mohamed Hosny | Restoration & Frequency Engineer | Noise models, restoration filters, DFT filters | `src/restoration.py`, `src/frequency.py` |
-| Yahia | Segmentation Engineer | Edges, thresholding, baselines | `src/segmentation.py`, `src/pipeline.py` |
-| Mahmoud | Morphology & Evaluation Engineer | Morphology, measurement, metrics, evaluation, demo | `src/morphology.py`, `src/metrics.py`, `src/evaluate.py` |
+| Member        | Role                             | Work package                                           | Main files                                               |
+| ------------- | -------------------------------- | ------------------------------------------------------ | -------------------------------------------------------- |
+| Mohamed Waly  | Tech Lead + Data & Baselines     | Problem formulation, repo, integration, loading, split | `src/data.py`, `configs/`, `README.md`                   |
+| Ahmed Ashraf  | Enhancement Engineer             | Histograms, point transforms, smoothing & sharpening   | `src/enhancement.py`                                     |
+| Mohamed Hosny | Restoration & Frequency Engineer | Noise models, restoration filters, DFT filters         | `src/restoration.py`, `src/frequency.py`                 |
+| Yahia         | Segmentation Engineer            | Edges, thresholding, baselines                         | `src/segmentation.py`, `src/pipeline.py`                 |
+| Mahmoud       | Morphology & Evaluation Engineer | Morphology, measurement, metrics, evaluation, demo     | `src/morphology.py`, `src/metrics.py`, `src/evaluate.py` |
 
 How we work together: see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
@@ -94,22 +94,51 @@ cd concrete-crack-segmentation
 pip install -r requirements.txt
 ```
 
-Then download the dataset as described in [`data/README.md`](data/README.md) and set the
-data path in `configs/default.yaml` (or with the `CRACK_DATA_DIR` environment variable).
+Then download the dataset as described in section 2 and put its `rgb/` and `BW/` folders
+inside the `data/` folder (or set the `CRACK_DATA_DIR` environment variable to the folder
+that contains them).
 
 ### Run the tests
 
+Every test file runs on its own, for example:
+
 ```bash
-pytest
-ruff check .
+python tests/test_metrics.py
+python tests/test_pipeline.py
 ```
 
 ## 6. Results
 
-| Pipeline | IoU (mean ± std) | Recall | Area error | Time / image |
-|---|---|---|---|---|
-| Trivial baseline (threshold 127) | *TBD* | *TBD* | *TBD* | *TBD* |
-| Simple baseline (Otsu + 3×3 opening) | *TBD* | *TBD* | *TBD* | *TBD* |
-| Pipeline A | *TBD* | *TBD* | *TBD* | *TBD* |
-| Pipeline B | *TBD* | *TBD* | *TBD* | *TBD* |
-| Pipeline C | *TBD* | *TBD* | *TBD* | *TBD* |
+Final evaluation on the **137 test images**, run once with the settings in
+[`configs/pipeline_c.json`](configs/pipeline_c.json), which were chosen on the 321
+development images only (`experiments/final_test.py`).
+
+On the 321 development images the same Pipeline C scored 0.636, so the test result
+(0.624) shows the settings were not fitted to the development set. The whole test set
+runs in about 31 seconds (0.23 s per image).
+
+| Pipeline                                               | IoU (mean ± std) | Recall | Area error (%) | Time / image (s) |
+| ------------------------------------------------------ | ---------------- | ------ | -------------- | ---------------- |
+| Trivial baseline (threshold 127) | 0.434 ± 0.188 | 0.610 | 3.218 | 0.001 |
+| Simple baseline (Otsu + 3×3 opening) | 0.051 ± 0.110 | 0.878 | 37.803 | 0.008 |
+| Pipeline A (contrast stretching + threshold 100) | 0.450 ± 0.155 | 0.543 | 1.214 | 0.007 |
+| Pipeline B (+ frequency low-pass + adaptive threshold) | 0.602 ± 0.118 | 0.731 | 0.296 | 0.181 |
+| Pipeline C (+ morphological clean-up) | **0.624 ± 0.134** | **0.737** | **0.292** | 0.227 |
+
+More results (development set): the studies in `experiments/findings_*.md`, the four
+ablations in [`experiments/ablations.md`](experiments/ablations.md), the noise robustness in
+[`experiments/findings_noise_robustness.md`](experiments/findings_noise_robustness.md) and the failure analysis
+in [`experiments/findings_failures.md`](experiments/findings_failures.md). Every run is in
+[`experiments/log.csv`](experiments/log.csv).
+
+## 7. Demo
+
+Run the final pipeline on any photo:
+
+```bash
+python src/run_pipeline.py data/rgb/001.jpg
+```
+
+It prints the time of every stage, the number of crack pieces, the crack area and the
+decision ("needs inspection" or "no action"), and saves the picture
+`outputs/001_result.png` (photo, mask, crack drawn in red).

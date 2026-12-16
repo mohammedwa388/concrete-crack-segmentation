@@ -1,0 +1,6 @@
+method,iou_mean,iou_std,recall_mean,area_error_mean,seconds_per_image
+trivial baseline,0.434,0.188,0.61,3.218,0.0013
+simple baseline,0.051,0.11,0.878,37.803,0.0078
+Pipeline A,0.45,0.155,0.543,1.214,0.0072
+Pipeline B,0.602,0.118,0.731,0.296,0.1812
+Pipeline C,0.624,0.134,0.737,0.292,0.2267
