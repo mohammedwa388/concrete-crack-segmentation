@@ -32,3 +32,21 @@ def evaluate(pairs, method):
                "seconds": seconds}
         rows.append(row)
     return rows
+
+
+def summarize(rows):
+    """Average the per-image rows: mean and std of IoU, mean recall, area error and time."""
+    ious = []
+    recalls = []
+    area_errors = []
+    seconds = []
+    for row in rows:
+        ious.append(row["iou"])
+        recalls.append(row["recall"])
+        area_errors.append(row["area_error"])
+        seconds.append(row["seconds"])
+    return {"iou_mean": float(np.mean(ious)),
+            "iou_std": float(np.std(ious)),
+            "recall_mean": float(np.mean(recalls)),
+            "area_error_mean": float(np.mean(area_errors)),
+            "seconds_mean": float(np.mean(seconds))}
