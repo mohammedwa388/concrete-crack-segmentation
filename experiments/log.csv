@@ -36,3 +36,22 @@ run_id,date,author,pipeline,stage,method,params,seed,seconds_per_image,dev_iou_m
 35,2026-12-16 20:01,Ahmed Ashraf,B,noise removal,frequency,D0=30 block=31 c=30,42,0.175,0.199,0.155,0.201
 36,2026-12-16 20:01,Ahmed Ashraf,B,noise removal,frequency,D0=60 block=31 c=30,42,0.175,0.518,0.12,0.542
 37,2026-12-16 20:01,Ahmed Ashraf,B,noise removal,frequency,D0=90 block=31 c=30,42,0.175,0.557,0.099,0.602
+38,2026-12-16 20:44,Yahia,B,final tuning,B as before,D0=None block=31 c=30,42,0.097,0.513,0.095,0.601
+39,2026-12-16 20:44,Yahia,B,final tuning,B + D0 90,D0=90 block=31 c=30,42,0.168,0.557,0.099,0.602
+40,2026-12-16 20:44,Yahia,B,final tuning,block 61,D0=90 block=61 c=30,42,0.167,0.606,0.111,0.695
+41,2026-12-16 20:44,Yahia,B,final tuning,block 91,D0=90 block=91 c=30,42,0.168,0.612,0.116,0.73
+42,2026-12-16 20:44,Yahia,B,final tuning,block 121,D0=90 block=121 c=30,42,0.169,0.609,0.12,0.748
+43,2026-12-16 20:44,Yahia,B,final tuning,D0 120,D0=120 block=91 c=30,42,0.168,0.599,0.115,0.728
+44,2026-12-16 20:44,Yahia,B,final tuning,c 25,D0=90 block=91 c=25,42,0.167,0.578,0.125,0.775
+45,2026-12-16 20:44,Yahia,B,final tuning,c 35,D0=90 block=91 c=35,42,0.166,0.612,0.116,0.681
+46,2026-12-16 20:44,Yahia,C,final tuning,"C square 7, 60",D0=90 block=91 c=30 square=7 min_area=60,42,0.219,0.636,0.125,0.74
+47,2026-12-16 20:44,Yahia,C,final tuning,"C square 9, 60",D0=90 block=91 c=30 square=9 min_area=60,42,0.247,0.634,0.124,0.749
+48,2026-12-16 20:44,Yahia,C,final tuning,"C square 7, 100",D0=90 block=91 c=30 square=7 min_area=100,42,0.219,0.638,0.129,0.733
+49,2026-12-16 21:04,Ahmed Ashraf,C,noise robustness,final config,gaussian sigma=0 removal=on,42,0.234,0.636,0.125,0.74
+50,2026-12-16 21:04,Ahmed Ashraf,C,noise robustness,final config,gaussian sigma=0 removal=off,42,0.079,0.544,0.149,0.775
+51,2026-12-16 21:04,Ahmed Ashraf,C,noise robustness,final config,gaussian sigma=10 removal=on,42,0.233,0.631,0.128,0.707
+52,2026-12-16 21:04,Ahmed Ashraf,C,noise robustness,final config,gaussian sigma=10 removal=off,42,0.081,0.302,0.163,0.821
+53,2026-12-16 21:04,Ahmed Ashraf,C,noise robustness,final config,gaussian sigma=20 removal=on,42,0.232,0.613,0.142,0.683
+54,2026-12-16 21:04,Ahmed Ashraf,C,noise robustness,final config,gaussian sigma=20 removal=off,42,0.078,0.014,0.007,0.994
+55,2026-12-16 21:04,Ahmed Ashraf,C,noise robustness,final config,gaussian sigma=30 removal=on,42,0.233,0.602,0.146,0.679
+56,2026-12-16 21:04,Ahmed Ashraf,C,noise robustness,final config,gaussian sigma=30 removal=off,42,0.078,0.014,0.007,1.0
