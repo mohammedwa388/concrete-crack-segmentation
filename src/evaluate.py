@@ -50,3 +50,13 @@ def summarize(rows):
             "recall_mean": float(np.mean(recalls)),
             "area_error_mean": float(np.mean(area_errors)),
             "seconds_mean": float(np.mean(seconds))}
+
+
+def _iou_of(row):
+    """Sorting key: the IoU of one row."""
+    return row["iou"]
+
+
+def worst(rows, count=20):
+    """Return the `count` rows with the lowest IoU, the worst first."""
+    return sorted(rows, key=_iou_of)[:count]
