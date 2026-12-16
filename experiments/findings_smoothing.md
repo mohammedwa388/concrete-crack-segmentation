@@ -4,13 +4,12 @@ Development set only (321 images, split seed 42). Pipeline B = contrast stretchi
 noise removal, adaptive threshold (block 31, c 30). Script: `experiments/smoothing_ablation.py`.
 
 | Run | Noise removal | D0 | Mean IoU | Std | Recall |
-|-----|---------------|----|----------|-----|--------|
-| 20 | median 3 x 3 | - | 0.513 | 0.095 | 0.601 |
-| 21 | none | - | 0.448 | 0.106 | 0.618 |
-| 22 | Gaussian 3 x 3 (spatial) | - | 0.525 | 0.094 | 0.624 |
-| 23 | Gaussian low-pass (frequency) | 30 | 0.199 | 0.155 | 0.201 |
-| 24 | Gaussian low-pass (frequency) | 60 | 0.518 | 0.120 | 0.542 |
-| 25 | Gaussian low-pass (frequency) | 90 | 0.557 | 0.099 | 0.602 |
+| 32 | median 3 x 3 | - | 0.513 | 0.095 | 0.601 |
+| 33 | none | - | 0.448 | 0.106 | 0.618 |
+| 34 | Gaussian 3 x 3 (spatial) | - | 0.525 | 0.094 | 0.624 |
+| 35 | Gaussian low-pass (frequency) | 30 | 0.199 | 0.155 | 0.201 |
+| 36 | Gaussian low-pass (frequency) | 60 | 0.518 | 0.120 | 0.542 |
+| 37 | Gaussian low-pass (frequency) | 90 | 0.557 | 0.099 | 0.602 |
 
 ## What we found
 
