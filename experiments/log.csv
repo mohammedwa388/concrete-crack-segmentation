@@ -55,3 +55,8 @@ run_id,date,author,pipeline,stage,method,params,seed,seconds_per_image,dev_iou_m
 54,2026-12-16 21:04,Ahmed Ashraf,C,noise robustness,final config,gaussian sigma=20 removal=off,42,0.078,0.014,0.007,0.994
 55,2026-12-16 21:04,Ahmed Ashraf,C,noise robustness,final config,gaussian sigma=30 removal=on,42,0.233,0.602,0.146,0.679
 56,2026-12-16 21:04,Ahmed Ashraf,C,noise robustness,final config,gaussian sigma=30 removal=off,42,0.078,0.014,0.007,1.0
+57,2026-12-16 21:08,Mohamed Waly,baseline,test set,trivial baseline,threshold=127,42,0.001,0.434,0.188,0.61
+58,2026-12-16 21:09,Mohamed Waly,baseline,test set,simple baseline,otsu + 3x3 opening,42,0.008,0.051,0.11,0.878
+59,2026-12-16 21:09,Mohamed Waly,A,test set,Pipeline A,stretch threshold=100,42,0.007,0.45,0.155,0.543
+60,2026-12-16 21:09,Mohamed Waly,B,test set,Pipeline B,configs/pipeline_c.json without clean-up,42,0.181,0.602,0.118,0.731
+61,2026-12-16 21:10,Mohamed Waly,C,test set,Pipeline C,configs/pipeline_c.json,42,0.227,0.624,0.134,0.737
