@@ -1,16 +1,14 @@
-
 # Enhancement inside Pipeline B (week 3)
 
 Development set only (321 images, split seed 42). Pipeline B = enhancement, median filter,
 adaptive threshold (block 31, c 30). Script: `experiments/enhancement_study.py`.
 
 | Run | Enhancement | Median size | Mean IoU | Std | Recall |
-|-----|-------------|-------------|----------|-----|--------|
-| 20 | contrast stretching | 3 | 0.513 | 0.095 | 0.601 |
-| 21 | none | 3 | 0.506 | 0.095 | 0.566 |
-| 22 | histogram equalization | 3 | 0.115 | 0.087 | 0.651 |
-| 23 | contrast stretching | 5 | 0.515 | 0.109 | 0.557 |
-| 24 | contrast stretching | 7 | 0.457 | 0.146 | 0.478 |
+| 27 | contrast stretching | 3 | 0.513 | 0.095 | 0.601 |
+| 28 | none | 3 | 0.506 | 0.095 | 0.566 |
+| 29 | histogram equalization | 3 | 0.115 | 0.087 | 0.651 |
+| 30 | contrast stretching | 5 | 0.515 | 0.109 | 0.557 |
+| 31 | contrast stretching | 7 | 0.457 | 0.146 | 0.478 |
 
 ## What we found
 
