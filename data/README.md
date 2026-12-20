@@ -6,7 +6,7 @@ The images are **not** stored in this repository. Download them once and put the
 
 **Concrete Crack Segmentation Dataset** — Özgenel, Ç. F. (2019), Version 1, Mendeley Data,
 DOI: [10.17632/jwsn7tfbrp.1](https://doi.org/10.17632/jwsn7tfbrp.1), licence CC BY 4.0.
-458 photos of concrete walls (4032 × 3024 JPEG) and a black-and-white mask for each one
+458 photos of concrete walls (JPEG, most 4032 × 3024, a few 3264 × 2448) and a black-and-white mask for each one
 (white = crack).
 
 ## Download
@@ -30,7 +30,7 @@ folder that contains `rgb/` and `BW/`, for example on Windows:
 
 - `src/data.py` → `list_pairs()` matches every photo to its mask by file name (the case of
   the extension is ignored, e.g. `rgb/357.JPG` ↔ `BW/357.jpg`).
-- `load_pair()` reads the photo as grayscale, shrinks both to 25 % (1008 × 756) and turns
+- `load_pair()` reads the photo as grayscale, shrinks both to 25 % (1008 × 756 for most photos) and turns
   the mask into 0/1 (threshold 127, because the masks are saved as JPEG).
 - `split_dev_test()` shuffles with seed 42: **321 development** images (all tuning) and
   **137 test** images (used once, in `experiments/final_test.py`).

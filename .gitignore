@@ -23,3 +23,7 @@ outputs/
 .idea/
 .DS_Store
 Thumbs.db
+# LaTeX build files
+report/*.aux
+report/*.log
+report/*.out
