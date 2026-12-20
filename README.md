@@ -6,8 +6,8 @@ A classical image-processing pipeline (no machine learning) that takes a raw pho
 concrete surface, marks the cracked pixels, measures the cracked area and decides whether
 the wall needs inspection.
 
-> Status: **Week 4 — final evaluation done.** Sections marked *TBD* are filled in as the
-> project advances.
+> Status: **Final (v1.0).** Report: [`report/report.pdf`](report/report.pdf) ·
+> Slides: [`report/slides.pptx`](report/slides.pptx)
 
 ---
 
@@ -24,7 +24,7 @@ site visit.
 
 | Item              | Definition                                                                                          |
 | ----------------- | --------------------------------------------------------------------------------------------------- |
-| Input             | RGB photo, `uint8` 0–255, converted to grayscale and resized (size _TBD_ from the resolution study) |
+| Input             | RGB photo, `uint8` 0–255, converted to grayscale and resized to 25 % (resolution study) |
 | Output            | Binary crack mask (0/1, same size as the input), crack area (%), decision                           |
 | Primary metric    | **IoU** = \|A ∩ B\| / \|A ∪ B\| between predicted and ground-truth crack pixels                     |
 | Secondary metrics | Crack recall (share of true crack pixels found), absolute area error (%)                            |
@@ -79,11 +79,13 @@ concrete-crack-segmentation/
 │   ├── morphology.py    morphological operations, hole filling, measurement
 │   ├── pipeline.py      baselines and Pipelines A, B, C
 │   ├── evaluate.py      test-set metrics and failure analysis
+│   ├── compression.py   run-length compression of the final mask (bonus)
 │   └── run_pipeline.py  full pipeline on a raw image
 ├── tests/               unit tests (run automatically on every push)
 ├── experiments/         experiment log (CSV) and saved figures
-├── app/                 demo application
-└── report/              report PDF and slides
+├── app/demo.py          demo application (every stage, measurements, decision)
+├── report/              report.pdf, slides.pptx, report.tex, build_report.py
+└── .github/workflows/   runs every test file on each push (bonus)
 ```
 
 ## 5. Setup
@@ -107,6 +109,8 @@ python tests/test_metrics.py
 python tests/test_pipeline.py
 ```
 
+GitHub Actions runs all of them on every push (`.github/workflows/tests.yml`).
+
 ## 6. Results
 
 Final evaluation on the **137 test images**, run once with the settings in
@@ -125,6 +129,14 @@ runs in about 31 seconds (0.23 s per image).
 | Pipeline B (+ frequency low-pass + adaptive threshold) | 0.602 ± 0.118 | 0.731 | 0.296 | 0.181 |
 | Pipeline C (+ morphological clean-up) | **0.624 ± 0.134** | **0.737** | **0.292** | 0.227 |
 
+Reproduce this table with one command: `python experiments/final_test.py`.
+The metrics, measurements (crack pieces, area, box) and decision of **every test image**,
+for Pipeline C and both baselines: `python experiments/test_measurements.py` →
+[`experiments/test_measurements.csv`](experiments/test_measurements.csv). Stage-by-stage
+pictures of each kind of failure: `python experiments/failure_stages.py` →
+`experiments/figures/failure_stages.png`. All results in one place:
+[`notebooks/02_results.ipynb`](notebooks/02_results.ipynb).
+
 More results (development set): the studies in `experiments/findings_*.md`, the four
 ablations in [`experiments/ablations.md`](experiments/ablations.md), the noise robustness in
 [`experiments/findings_noise_robustness.md`](experiments/findings_noise_robustness.md) and the failure analysis
@@ -133,12 +145,28 @@ in [`experiments/findings_failures.md`](experiments/findings_failures.md). Every
 
 ## 7. Demo
 
-Run the final pipeline on any photo:
+```bash
+python app/demo.py                          # choose a photo in a window
+python app/demo.py data/rgb/001.jpg         # every stage, measurements and decision
+python app/demo.py data/rgb/032.jpg data/BW/032.jpg   # with the true mask: shows a failure case
+```
+
+The window shows the photo after every stage of Pipeline C, the number of crack pieces, the
+crack area (%), the box around the crack and the decision ("needs inspection" or
+"no action"). With the true mask as a second argument it colours the errors (green found,
+red missed, blue false alarm). The picture is saved to `outputs/<name>_demo.png`.
+
+A shorter command-line version that also prints the time of every stage:
 
 ```bash
 python src/run_pipeline.py data/rgb/001.jpg
 ```
 
-It prints the time of every stage, the number of crack pieces, the crack area and the
-decision ("needs inspection" or "no action"), and saves the picture
-`outputs/001_result.png` (photo, mask, crack drawn in red).
+## 8. Bonus
+
+- **Lossless compression of the final mask:** run-length encoding (`src/compression.py`,
+  tests in `tests/test_compression.py`). On the 321 development masks the mean compression
+  ratio is **178.7 : 1** (min 71.9, max 374.1), against 8 : 1 for packing 8 pixels per byte;
+  every mask decodes back exactly. `python experiments/compression_study.py`.
+- **Unit tests with continuous integration:** all test files run on every push with GitHub
+  Actions.
