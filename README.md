@@ -53,9 +53,7 @@ download instructions.
 | ------------- | -------------------------------- | ------------------------------------------------------ | -------------------------------------------------------- |
 | Mohamed Waly  | Tech Lead + Data & Baselines     | Problem formulation, repo, integration, loading, split | `src/data.py`, `configs/`, `README.md`                   |
 | Ahmed Ashraf  | Enhancement Engineer             | Histograms, point transforms, smoothing & sharpening   | `src/enhancement.py`                                     |
-| Mohamed Hosny | Restoration & Frequency Engineer | Noise models, restoration filters, DFT filters         | `src/restoration.py`, `src/frequency.py`                 |
 | Yahia         | Segmentation Engineer            | Edges, thresholding, baselines                         | `src/segmentation.py`, `src/pipeline.py`                 |
-| Mahmoud       | Morphology & Evaluation Engineer | Morphology, measurement, metrics, evaluation, demo     | `src/morphology.py`, `src/metrics.py`, `src/evaluate.py` |
 
 How we work together: see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
