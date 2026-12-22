@@ -58,7 +58,16 @@ if path.exists():
                                  "inspect" if row["C_decision"] != "no action" else "none",
                                  "inspect" if row["true_decision"] != "no action" else "none"])
                      + " \\\\")
-    (REPORT / "per_image_table.tex").write_text("\n".join(table) + "\n", encoding="utf-8")
+    head = ["\\onecolumn", "\\appendix", "\\section*{Appendix: Every Test Image}",
+            "Metrics of both baselines and Pipeline C, and the measurement and decision of",
+            "Pipeline C, for every test image (\\texttt{experiments/test\\_measurements.csv}).",
+            "``inspect'' means the crack covers more than 0.5\\,\\% of the image.",
+            "{\\scriptsize", "\\begin{longtable}{lccccccccc}", "\\toprule",
+            "Image & Trivial IoU & Simple IoU & C IoU & C recall & Pieces & C area \\% &"
+            " True area \\% & C decision & True decision\\\\", "\\midrule", "\\endhead"]
+    tail = ["\\bottomrule", "\\end{longtable}}"]
+    (REPORT / "appendix.tex").write_text("\n".join(head + table + tail) + "\n",
+                                         encoding="utf-8")
 else:
     define("haveMeasurements", "false")
 

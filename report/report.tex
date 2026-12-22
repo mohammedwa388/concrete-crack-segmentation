@@ -424,8 +424,13 @@ were not fitted to the development set. The complexity pays for itself in IoU, r
 area error 11 times smaller than the trivial baseline, at 0.23~s per image.
 \ifthenelse{\equal{\haveMeasurements}{true}}{%
 The decision of Pipeline C was right for \decRight{} of the 137 test images:
-\decNeeds{} images truly need inspection, \decMissed{} inspections were missed and
-\decExtra{} extra inspections were proposed. The metrics, the measurements and the decision
+\decMissed{} inspections were missed and \decExtra{} extra inspection was proposed. This
+number must be read with care: \decNeeds{} of the 137 test images truly contain more than
+0.5\,\% crack, so always answering ``inspect'' would already be right \decNeeds{} times.
+The two missed inspections are images whose true crack area (0.57 and 0.59\,\%) is just
+above the limit, where Pipeline C found 0.43 and 0.35\,\%. The decision therefore depends
+on a good area estimate, which is why the area error (0.29\,\%) matters more than the
+decision count. The metrics, the measurements and the decision
 of every test image, for Pipeline C and both baselines, are in the appendix and in
 \texttt{experiments/test\_measurements.csv}.}{%
 The metrics, measurements and decision of every test image, for Pipeline C and both
@@ -556,19 +561,6 @@ Pearson, 2018.
 \emph{IEEE Trans. Syst., Man, Cybern.}, vol.~9, no.~1, pp.~62--66, 1979.
 \end{thebibliography}
 
-\IfFileExists{per_image_table.tex}{%
-\onecolumn
-\appendix
-\section*{Appendix: Every Test Image}
-{\scriptsize
-\begin{longtable}{lccccccccc}
-\toprule
-Image & Trivial IoU & Simple IoU & C IoU & C recall & Pieces & C area \% & True area \% &
-C decision & True decision\\
-\midrule
-\endhead
-\input{per_image_table.tex}
-\bottomrule
-\end{longtable}}}{}
+\IfFileExists{appendix.tex}{\input{appendix.tex}}{}
 
 \end{document}
