@@ -81,3 +81,33 @@ def save_result(image, mask, title, path):
         plt.axis("off")
     plt.savefig(path, dpi=80, bbox_inches="tight")
     plt.close()
+
+def main():
+    if len(sys.argv) < 2:
+        print("Usage: python src/run_pipeline.py path/to/photo.jpg")
+        return
+    image_path = Path(sys.argv[1])
+    config = load_config()
+    image = load_image(image_path)
+    mask, times = process(image, config)
+    result = morphology.measure(mask)
+    decision = morphology.decide(result["area_percent"])
+
+    print("Photo:", image_path.name, " size after resizing:", image.shape)
+    for stage in times:
+        print("  " + stage.ljust(14), round(times[stage], 3), "s")
+    print("  total".ljust(16), round(sum(times.values()), 3), "s")
+    print("Crack pieces:", result["pieces"])
+    print("Crack area:", round(result["area_percent"], 2), "%")
+    print("Box around the crack (x0, y0, x1, y1):", result["box"])
+    print("Decision:", decision)
+
+    OUTPUTS.mkdir(exist_ok=True)
+    out_path = OUTPUTS / (image_path.stem + "_result.png")
+    title = decision + " (" + str(round(result["area_percent"], 2)) + " % crack)"
+    save_result(image, mask, title, out_path)
+    print("Picture saved:", out_path)
+
+
+if __name__ == "__main__":
+    main()

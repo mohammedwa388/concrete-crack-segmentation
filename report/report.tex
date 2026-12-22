@@ -1,0 +1,566 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[a4paper,top=19mm,bottom=25mm,left=17mm,right=17mm,columnsep=6mm]{geometry}
+\usepackage{times}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{ifthen}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=footnotesize,labelfont=bf}
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\titleformat{\section}{\centering\normalsize\scshape}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\itshape}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt}{3pt}
+\graphicspath{{../experiments/figures/}}
+\input{numbers.tex}
+\newcommand{\figw}{\columnwidth}
+
+\title{\Large\bfseries Concrete Crack Segmentation with Classical Image Processing}
+\author{Team Crack Hunters: Mohamed Waly, Ahmed Ashraf, Yahia\\
+\small CSE281 Digital Image Processing, Faculty of Computer Science \& Engineering,
+Alamein International University\\
+\small Repository: \url{https://github.com/mohammedwa388/concrete-crack-segmentation} (tag v1.0)}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A building inspector photographs concrete walls and needs to know where the cracks are,
+how large they are, and whether the wall must be inspected. We built a pipeline of
+classical image-processing operations, with no trained model, that turns a raw photo into a
+binary crack mask, the crack area as a percentage of the image, and a decision. Three
+pipelines of increasing depth were designed: Pipeline A (contrast stretching and a global
+threshold), Pipeline B (adding Gaussian low-pass filtering in the frequency domain and an
+adaptive threshold) and Pipeline C (adding morphological clean-up). All settings were chosen
+on 321 development images; the 137 test images were used once. On the test set Pipeline C
+reaches a mean IoU of 0.624 (recall 0.737), against 0.434 for the trivial baseline and 0.051
+for the Otsu baseline, in 0.23~s per image. It stays above 0.60 IoU under Gaussian noise up
+to $\sigma=30$. The main failure is thin or faint cracks that the adaptive threshold does not
+mark; we propose hysteresis thresholding as the fix.
+\end{abstract}
+
+\section{Problem Formulation}
+
+\textbf{User and output.} The user is a building inspector. The input is a colour photo of
+a concrete surface. The output is (1) a binary mask of crack pixels of the same size as the
+working image, (2) the measurements of the crack: the number of separate crack pieces, the
+crack area in percent of the image and the bounding box of all crack pixels, and (3) a
+decision, ``needs inspection'' when the crack covers more than 0.5\,\% of the image,
+otherwise ``no action''.
+
+\textbf{Cost of errors.} A missed crack (false negative) is the costly error, because a
+dangerous wall may be left unchecked. A false alarm only costs an extra site visit. This
+asymmetry is used twice in the project: recall is always reported next to the main metric,
+and when two settings tie on IoU we keep the one with the higher recall.
+
+\textbf{Metric.} Cracks cover only about 1--2\,\% of the pixels, so pixel accuracy is
+useless: a mask with no crack at all would score above 98\,\%. Our primary metric is the
+intersection over union between the predicted crack pixels $A$ and the true crack pixels
+$B$, $\text{IoU}=|A\cap B|/|A\cup B|$, which ignores the true background and only rewards
+overlap with the crack. The secondary metrics are crack recall $|A\cap B|/|B|$ and the
+absolute area error, $|\,\text{area}(A)-\text{area}(B)\,|$ in percent of the image, which
+measures how well the reported area matches the truth. All metric functions
+(\texttt{src/metrics.py}) are checked on small masks worked by hand in
+\texttt{tests/test\_metrics.py}.
+
+\section{Data and Image Analysis}
+
+\subsection{Dataset and split}
+We use the Concrete Crack Segmentation Dataset of \"Ozgenel~\cite{ozgenel}: 458 photos of
+concrete walls (most $4032\times3024$, a few $3264\times2448$) with a hand-drawn
+black-and-white mask for every photo (CC BY 4.0). One loading function,
+\texttt{data.load\_pair}, reads the photo as grayscale, applies the camera's rotation tag,
+shrinks image and mask to 25\,\% (area interpolation for the image, nearest neighbour for the
+mask) and thresholds the mask at 127, because the masks are stored as JPEG and contain grey
+levels around the crack border. Photos and masks are matched by file name, ignoring the case
+of the extension. The pairs are shuffled with seed 42 and split 70/30 into a fixed
+\textbf{development set (321 images)}, used for every study and every choice, and a
+\textbf{test set (137 images)}, used once at the end (Section~\ref{sec:test}).
+
+\subsection{Image analysis and design decisions}
+The analysis was done on the development set (\texttt{notebooks/01\_image\_analysis.ipynb}
+and the scripts in \texttt{experiments/}). Each finding led to a design decision
+(Table~\ref{tab:analysis}).
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Findings of the image analysis and the decision each one led to.}
+\label{tab:analysis}
+\begin{tabular}{@{}p{0.47\columnwidth}p{0.45\columnwidth}@{}}
+\toprule
+Finding & Design decision\\
+\midrule
+Images are \texttt{uint8} RGB; the crack is defined by darkness, not colour &
+Work in grayscale 0--255\\
+Crack and wall histograms overlap: in image 001 the mean crack pixel is 112, the mean wall
+pixel 141, and many crack pixels sit in the wall peak (120--150) &
+One global threshold is not enough; compare global, Otsu and adaptive thresholds\\
+Uneven lighting: in image 610 the brightest quarter is 57 grey levels brighter than the
+darkest (001: 11) & Use a local (adaptive) threshold\\
+Image 001 uses only 58--201 of the range & Try contrast stretching and equalization\\
+Shrinking to 25\,\% keeps the crack contrast (31.2 $\to$ 29.2); 12.5\,\% drops it to 24.4 &
+Work at scale 0.25 (16$\times$ fewer pixels)\\
+256, 64 or 16 grey levels keep the same contrast (29.2--28.9) & 8-bit is more than enough\\
+The spectrum has its energy at low frequencies; the wall grain and the noise are high
+frequency, but the thin crack is also high frequency & Low-pass filtering must keep a
+cut-off high enough for the crack (tuned D0)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\figw]{histograms.png}
+\caption{Histograms of a typical image (001) and a difficult one (610). The crack pixels lie
+inside the wall distribution, and lighting differs strongly between the quarters of 610.}
+\label{fig:hist}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\figw]{resolution_scales.png}
+\caption{Sampling study on image 001: the crack stays clearly darker than the wall down to
+25\,\% of the original size, which we use for the whole project.}
+\label{fig:res}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\figw]{resolution_gray_levels.png}
+\caption{Quantization study on image 001: 16 grey levels still keep the crack contrast.}
+\label{fig:gray}
+\end{figure}
+
+\subsection{Controlled degradation}
+To study restoration, \texttt{restoration.add\_noise} adds Gaussian noise
+($\sigma=10,20,30$) or salt-and-pepper noise (2, 5, 10\,\%) with a fixed seed, so every
+member gets the same noisy images (Fig.~\ref{fig:noise}). The same function is used for the
+final robustness test (Section~\ref{sec:robust}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\figw]{noise_types.png}
+\caption{Controlled degradation of one development image (fixed seed).}
+\label{fig:noise}
+\end{figure}
+
+\subsection{Baselines}
+Two baselines from the project brief were run on the development set first:
+the \textbf{trivial baseline}, a global threshold at 127 (dev IoU 0.449), and the
+\textbf{simple baseline}, Otsu's threshold followed by one $3\times3$ opening (dev IoU
+0.071). Otsu fails because it looks for two large groups of grey levels; the crack is only a
+few percent of the pixels, so the split falls inside the wall texture and half of the wall is
+marked as crack (recall 0.87, but a huge area error).
+
+\section{Methods}
+
+Every method used in the final pipelines is implemented in NumPy and checked against the
+OpenCV function on random images (\texttt{tests/}), and the main ones are also checked on a
+small example worked by hand. Functions written in NumPy end in \texttt{\_np}.
+
+\subsection{Spatial enhancement (Ahmed Ashraf)}
+Point operations: negative, log, gamma, and \textbf{contrast stretching}
+$s=255\,(r-r_{\min})/(r_{\max}-r_{\min})$, which maps every image to the full range.
+\textbf{Histogram equalization} maps each grey level through the normalised cumulative
+histogram. Spatial filters: mean, Gaussian and median smoothing, and Laplacian and gradient
+sharpening. On image 001 (Fig.~\ref{fig:smooth}) a $3\times3$ median keeps the crack best
+(crack darker than the wall by 26.4 grey levels, against 29.2 in the original), while
+$7\times7$ windows smear the thin crack away (11.5 for the median). Laplacian sharpening makes
+the crack darker (41.0) but also raises the wall grain from 9.7 to 13.6, and gradient
+sharpening brightens the crack edges so that the crack becomes lighter than the wall.
+Sharpening was therefore not used.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\figw]{smoothing_sharpening.png}
+\caption{Smoothing and sharpening on image 001. Big windows destroy the thin crack;
+sharpening also amplifies the wall grain.}
+\label{fig:smooth}
+\end{figure}
+
+\subsection{Restoration filters}
+Eight order-statistic and mean filters were compared by PSNR against the clean image
+(Table~\ref{tab:psnr}). For Gaussian noise the arithmetic mean is best (34.4~dB at
+$\sigma=10$); for salt-and-pepper noise the median is best by far (38.1~dB at 2\,\%), the
+alpha-trimmed mean is close, and the geometric and negative-order contraharmonic filters are
+destroyed by pepper noise (a single 0 pulls the product or the inverse sum to zero). Our
+photos contain mild sensor grain, which behaves like Gaussian noise, so the final pipeline
+uses a Gaussian (linear) low-pass filter.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{PSNR (dB) of the restoration filters ($3\times3$) on one development image.}
+\label{tab:psnr}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{Gaussian $\sigma$} & \multicolumn{3}{c}{Salt \& pepper}\\
+Filter & 10 & 20 & 30 & 2\% & 5\% & 10\%\\
+\midrule
+No filter & 28.1 & 22.1 & 18.7 & 22.3 & 18.4 & 15.3\\
+Arithmetic mean & \textbf{34.4} & \textbf{30.6} & \textbf{27.7} & 30.6 & 27.2 & 24.1\\
+Geometric mean & 34.3 & 30.3 & 27.1 & 20.5 & 16.6 & 13.5\\
+Contraharm. $Q{=}{+}1.5$ & 34.0 & 29.8 & 26.3 & 32.3 & 29.2 & 26.1\\
+Contraharm. $Q{=}{-}1.5$ & 33.6 & 29.0 & 24.8 & 13.8 & 10.1 & 7.5\\
+Median & 33.6 & 29.1 & 26.0 & \textbf{38.1} & \textbf{37.8} & \textbf{37.0}\\
+Midpoint & 32.4 & 28.4 & 25.6 & 19.4 & 16.1 & 14.1\\
+Alpha-trimmed $d{=}4$ & 34.2 & 30.1 & 27.1 & 37.9 & 36.9 & 33.4\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Frequency domain}
+\texttt{frequency.spectrum} computes the centred log-magnitude of the 2-D DFT
+(Fig.~\ref{fig:spectra}). Ideal, Butterworth and Gaussian low-pass filters are built from the
+distance $D(u,v)$ to the centre; the Gaussian is $H(u,v)=e^{-D^2/2D_0^2}$, which has no
+ringing, unlike the ideal filter. A filter is applied by multiplying the centred spectrum and
+taking the inverse DFT. The cut-off $D_0$ was tuned in Section~\ref{sec:exp}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\figw]{frequency_filters.png}
+\caption{Ideal, Butterworth and Gaussian low-pass filters on a noisy development image.
+The ideal filter rings around the crack; the Gaussian does not.}
+\label{fig:freq}
+\end{figure}
+
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{spectra.png}
+\caption{Image and centred log spectrum, clean and noisy: noise spreads energy over the high
+frequencies.}
+\label{fig:spectra}
+\end{figure}
+
+\subsection{Segmentation (Yahia)}
+Edge detectors (Roberts, Prewitt, Sobel, Laplacian, LoG) were implemented with our own
+convolution and compared by keeping the strongest 2\,\% of the response on 20 development
+images: Prewitt 0.287 and Sobel 0.285 mean IoU, LoG 0.237, Roberts 0.226, Laplacian 0.186.
+An edge detector marks the two borders of the crack, not its inside, so thresholding the
+dark pixels was preferred (Fig.~\ref{fig:edges}). Thresholds: a fixed global threshold, Otsu's method (implemented
+from the histogram by maximising the between-class variance) and the \textbf{adaptive
+threshold}, which marks a pixel as crack when it is darker than the mean of its
+$b\times b$ neighbourhood by more than $c$ grey levels:
+\[
+\text{crack}(x,y)=\big[f(x,y) < \bar f_{b\times b}(x,y)-c\big].
+\]
+Because each pixel is compared only with its neighbourhood, shadows and uneven lighting do
+not move the threshold.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{edge_comparison.png}
+\caption{Edge detectors (strongest 2\,\% of the response): they outline both borders of the
+crack and also respond to the wall texture.}
+\label{fig:edges}
+\end{figure*}
+
+
+\subsection{Morphology and measurement (Mohamed Waly)}
+Erosion and dilation are implemented in NumPy by shifting the mask once for every 1 of the
+structuring element (AND for erosion, OR for dilation, with the same border padding as
+OpenCV). \textbf{Closing} joins broken pieces of a crack; \textbf{hole filling} floods the
+background from the border and fills what the flood cannot reach;
+\textbf{removal of small objects} deletes 8-connected groups smaller than
+\texttt{min\_area} pixels. \texttt{morphology.measure} counts the 8-connected pieces, the
+crack area in percent and the bounding box, and \texttt{decide} applies the 0.5\,\% rule.
+
+\section{Pipelines}
+
+\begin{itemize}\setlength\itemsep{0pt}
+\item \textbf{Pipeline A}: contrast stretching, then a global threshold at 100 (the best of
+80/100/120 and of equalization with three thresholds on the development set; dev IoU 0.463).
+\item \textbf{Pipeline B}: contrast stretching, Gaussian low-pass in the frequency domain
+($D_0=90$), adaptive threshold ($b=91$, $c=30$).
+\item \textbf{Pipeline C}: Pipeline B, then closing with a $7\times7$ square, hole filling,
+removal of groups smaller than 60 pixels, and the measurement and decision.
+\end{itemize}
+Every pipeline keeps \texttt{uint8} 0--255 between stages and outputs a 0/1 mask. The
+final settings are stored in \texttt{configs/pipeline\_c.json} and read by the demo and the
+test script, so no setting is hard-coded.
+
+\section{Experiments and Ablations}\label{sec:exp}
+
+All \numRuns{} runs are logged in \texttt{experiments/log.csv} (author, pipeline, stage,
+parameters, seed, time per image, mean and standard deviation of IoU, recall). One factor
+was changed at a time, always on the 321 development images; values that won at the edge of
+a tried range were checked one step further.
+
+\textbf{Thresholds} (median $3\times3$ before). Global 0.455, Otsu 0.078, adaptive
+($b=31,c=30$) 0.513. Block 15/31/61 gave 0.446/0.513/0.537; $c=20/30/40$ gave
+0.438/0.513/0.502. A small $c$ marks wall texture; a large $c$ misses faint crack
+(Fig.~\ref{fig:thr}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{threshold_study.png}
+\caption{Masks of every threshold setting on one development image: Otsu marks half of
+the wall, a small $c$ marks the texture, a large $c$ loses the faint parts of the crack.}
+\label{fig:thr}
+\end{figure*}
+
+\textbf{Enhancement.} None 0.506, contrast stretching 0.513, histogram equalization 0.115:
+equalization spreads the grey levels of the wall texture, so wall spots become as dark as the
+crack.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{enhancement_study.png}
+\caption{Pipeline B with each enhancement and median size. Equalization turns the wall
+texture into crack.}
+\label{fig:enh}
+\end{figure*}
+
+
+\textbf{Noise removal.} None 0.448, median 0.513, Gaussian $3\times3$ 0.525, frequency
+Gaussian low-pass $D_0=30/60/90$: 0.199/0.518/0.557. A small $D_0$ removes the crack itself.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{smoothing_ablation.png}
+\caption{Pipeline B with each noise-removal setting. With no filter the grain of the wall is
+marked; with the frequency filter at $D_0=30$ the crack itself is blurred away.}
+\label{fig:smab}
+\end{figure*}
+
+
+\textbf{Morphology} (Fig.~\ref{fig:morph}). Clean-up raised IoU from 0.513 to 0.571. Square,
+cross and disk of size 5 gave 0.571/0.562/0.568; square 3/5/7: 0.561/0.571/0.579;
+\texttt{min\_area} 10/30/60: 0.551/0.571/0.579. Skipping one step: without closing 0.554,
+without hole filling 0.566, without removal 0.530.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\figw]{morphology_steps.png}
+\caption{Every clean-up step on one development image.}
+\label{fig:morph}
+\end{figure}
+
+\textbf{Final tuning} (Fig.~\ref{fig:tune}). The best value of each stage was combined and
+checked together: $D_0=90$ took B from 0.513 to 0.557; block 61/91/121 gave
+0.606/\textbf{0.612}/0.609; $D_0=120$ gave 0.599; $c=25/30/35$ gave 0.578/0.612/0.612. With the
+clean-up (square 7, \texttt{min\_area} 60) Pipeline C reached \textbf{0.636} (recall 0.740).
+By the tie rule we kept $c=30$ over $c=35$ (recall 0.730 vs 0.681) and \texttt{min\_area} 60
+over 100 (0.636 vs 0.638 IoU, but recall 0.740 vs 0.733).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\columnwidth]{final_tuning.png}
+\caption{Final tuning on the development set.}
+\label{fig:tune}
+\end{figure}
+
+\subsection{Four ablation studies}
+Table~\ref{tab:abl} removes one stage at a time from Pipeline B/C (dev set). Every stage
+helps; noise removal matters most, because without it the adaptive threshold also marks the
+grain of the wall.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Ablations on the development set (mean IoU).}
+\label{tab:abl}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Stage removed & Without & With & Change\\
+\midrule
+Contrast stretching & 0.506 & 0.513 & +0.007\\
+Noise removal (median) & 0.448 & 0.513 & +0.065\\
+Adaptive threshold (global 100) & 0.455 & 0.513 & +0.058\\
+Morphological clean-up & 0.513 & 0.571 & +0.058\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Noise robustness}\label{sec:robust}
+Gaussian noise with $\sigma=10,20,30$ was added to all development images with three seeds
+(0, 1, 2), and the final Pipeline C was run with its noise removal on and off
+(Fig.~\ref{fig:robust}). With the low-pass filter the mean IoU goes 0.636 $\to$ 0.631
+$\to$ 0.613 $\to$ 0.602; without it, 0.544 $\to$ 0.302 $\to$ 0.014 $\to$ 0.014, because the
+adaptive threshold marks almost every noisy pixel (recall 0.99--1.00). The spread between
+seeds was below 0.001 in every setting.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{noise_robustness.png}
+\caption{Mean IoU of Pipeline C against Gaussian noise (3 seeds per level).}
+\label{fig:robust}
+\end{figure}
+
+\section{Test Results}\label{sec:test}
+
+After the settings were fixed, \texttt{experiments/final\_test.py} ran once on the 137 test
+images (Table~\ref{tab:test}).
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Test set, 137 images, run once.}
+\label{tab:test}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Method & IoU (mean$\pm$std) & Recall & Area err.\,\% & s/img\\
+\midrule
+Trivial (threshold 127) & 0.434$\pm$0.188 & 0.610 & 3.218 & 0.001\\
+Simple (Otsu + opening) & 0.051$\pm$0.110 & 0.878 & 37.803 & 0.008\\
+Pipeline A & 0.450$\pm$0.155 & 0.543 & 1.214 & 0.007\\
+Pipeline B & 0.602$\pm$0.118 & 0.731 & 0.296 & 0.181\\
+Pipeline C & \textbf{0.624$\pm$0.134} & \textbf{0.737} & \textbf{0.292} & 0.227\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Pipeline C is the best on every quality metric. The adaptive threshold with the frequency
+filter (B) is the biggest step (+0.15 IoU over A), and the clean-up adds +0.02. On the
+development set C scored 0.636, so the 0.012 drop on unseen images shows that the settings
+were not fitted to the development set. The complexity pays for itself in IoU, recall and an
+area error 11 times smaller than the trivial baseline, at 0.23~s per image.
+\ifthenelse{\equal{\haveMeasurements}{true}}{%
+The decision of Pipeline C was right for \decRight{} of the 137 test images:
+\decMissed{} inspections were missed and \decExtra{} extra inspection was proposed. This
+number must be read with care: \decNeeds{} of the 137 test images truly contain more than
+0.5\,\% crack, so always answering ``inspect'' would already be right \decNeeds{} times.
+The two missed inspections are images whose true crack area (0.57 and 0.59\,\%) is just
+above the limit, where Pipeline C found 0.43 and 0.35\,\%. The decision therefore depends
+on a good area estimate, which is why the area error (0.29\,\%) matters more than the
+decision count. The metrics, the measurements and the decision
+of every test image, for Pipeline C and both baselines, are in the appendix and in
+\texttt{experiments/test\_measurements.csv}.}{%
+The metrics, measurements and decision of every test image, for Pipeline C and both
+baselines, are produced by \texttt{experiments/test\_measurements.py}.}
+
+\section{Failure Analysis}
+
+The 20 test images with the lowest IoU for Pipeline C were inspected one by one with an
+error map (green = found, red = missed, blue = false alarm; Fig.~\ref{fig:worst}). They fall
+into three groups:
+\begin{enumerate}\setlength\itemsep{0pt}
+\item \textbf{Thin or faint crack missed (11 of 20)}, e.g.\ 032 (IoU 0.104, recall 0.139),
+031, 030. \emph{Stage:} adaptive threshold. A faint branch is less than $c=30$ grey levels
+darker than its $91\times91$ neighbourhood, so it is never marked, and the few short pieces
+that are marked are removed as small groups (\texttt{min\_area} 60).
+\item \textbf{Inside of a wide crack missed (4 of 20)}, e.g.\ 236 (true area 8.7\,\%, found
+1.8\,\%). \emph{Stage:} adaptive threshold. Inside a wide crack the neighbourhood is mostly
+crack, so its mean is dark and the middle is not darker than it by $c$. Hole filling cannot
+help, because the missed part touches the background.
+\item \textbf{False alarms on the wall (5 of 20)}, e.g.\ 084, 417: dark spots, holes, stains
+and a dark image border, which are darker than their neighbourhood exactly like a crack.
+\emph{Stage:} threshold; the clean-up removes only the small ones.
+\end{enumerate}
+In 13 of the 20 images the found area is smaller than the true area: the pipeline misses
+crack more often than it invents it, which is the costly error for our user.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{worst_20.png}
+\caption{The 20 worst test images of Pipeline C. Green: crack found; red: missed; blue:
+false alarm.}
+\label{fig:worst}
+\end{figure*}
+
+\IfFileExists{../experiments/figures/failure_stages.png}{%
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{failure_stages.png}
+\caption{One test image per kind of failure, after every stage of Pipeline C. The faint
+crack (032) and the inside of the wide crack (236) are lost at the adaptive threshold; the
+dark spots of 084 pass the threshold and are too large to be removed.}
+\label{fig:stages}
+\end{figure*}}{}
+
+\textbf{Proposed fix (not tested).} Hysteresis thresholding for the most common failure:
+keep the strict threshold ($c=30$) to find the sure crack, and also accept pixels that pass
+a looser threshold ($c=15$) only when they are connected to the sure crack. Faint branches
+that grow out of the main crack would be kept, while isolated texture that passes only the
+loose threshold would still be rejected. For wide cracks, a second, larger block size
+could be used where the strict mask is already wide.
+
+\section{Bonus Work}
+
+\textbf{Lossless compression.} \texttt{src/compression.py} stores the final mask with
+run-length encoding: the first pixel value and the length of every run along the rows,
+2 bytes per run. Decoding gives back exactly the same mask (checked on all 321 development
+masks and in \texttt{tests/test\_compression.py}). The mean compression ratio is
+\rleMean:1 (min \rleMin, max \rleMax), against 8:1 for simply packing 8 pixels per byte,
+because a crack mask is mostly long runs of background.
+
+\textbf{Unit tests with continuous integration.} The 13 test files (metrics, filters,
+thresholds, morphology, pipelines, evaluation, demo, compression) run automatically on every
+push with GitHub Actions (\texttt{.github/workflows/tests.yml}).
+
+\section{Reproducibility and Demo}
+
+\texttt{pip install -r requirements.txt} installs the pinned versions (NumPy 2.5.5, OpenCV
+5.1.0.95, Matplotlib 3.11.2). After the dataset is placed in \texttt{data/}
+(\texttt{data/README.md}), \texttt{python experiments/final\_test.py} reproduces
+Table~\ref{tab:test}. \texttt{python app/demo.py photo.jpg} runs Pipeline C on any new photo
+and shows every stage, the measurements and the decision; with the true mask as a second
+argument it also shows the errors, which we use to present a failure case.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{demo_001.png}
+\caption{The demo application on development image 001: every stage of Pipeline C, the
+measurements (11 pieces, 0.93\,\% crack area, bounding box) and the decision.}
+\label{fig:demo}
+\end{figure*}
+
+
+\section{Limitations}
+The pipeline uses one set of parameters for all photos, so faint cracks and very wide cracks
+are handled worse than typical ones. The 0.5\,\% decision rule is a simple choice, not a
+structural criterion. All images come from one dataset (one campus, similar walls and
+cameras), so other surfaces or lighting may need new settings. Measurements are in pixels,
+not millimetres, because the photos have no scale.
+
+\section{Team Contributions}
+
+\begin{center}\footnotesize
+\begin{tabular}{@{}p{0.2\columnwidth}p{0.72\columnwidth}@{}}
+\toprule
+Member & Work package and main files\\
+\midrule
+Mohamed Waly (Tech Lead) & Problem, metric, repository and integration; data loading and
+split, metrics, baselines (\texttt{data.py}, \texttt{metrics.py}); Pipelines A--C
+(\texttt{pipeline.py}); took over Morphology \& Evaluation: morphology, measurement,
+evaluation, test run, failure analysis, demo, compression and CI\\
+Ahmed Ashraf & Enhancement and noise removal: point operations, histograms, smoothing and
+sharpening (\texttt{enhancement.py}); enhancement and noise-removal studies; noise
+robustness; review of pull requests\\
+Yahia & Segmentation: edge detectors, Otsu and adaptive threshold
+(\texttt{segmentation.py}); baselines script, threshold and resolution studies, final tuning;
+the timed demo script (\texttt{run\_pipeline.py})\\
+\bottomrule
+\end{tabular}
+\end{center}
+\noindent The team started with five members. Mohamed Hosny wrote the first noise model and
+spectrum code (\texttt{noise\_and\_spectrum.py}) before he and Mahmoud left the team; their
+work packages were then shared by the three remaining members as shown above.
+
+\section{Use of AI Tools}
+An AI assistant (Claude, Anthropic) was used as a help: to write weekly step-by-step task
+guides for the team, to suggest and review code, to find errors, and to draft parts of the
+documentation, this report and the slides. Every function was run, tested and checked by the
+member who committed it, and every number in this report is produced by a script in the
+repository. No dataset or code from other sources was used except the dataset~\cite{ozgenel}
+and the libraries NumPy, OpenCV and Matplotlib.
+
+\begin{thebibliography}{9}\footnotesize
+\bibitem{ozgenel} \c{C}.~F. \"Ozgenel, ``Concrete Crack Segmentation Dataset,'' Mendeley
+Data, v1, 2019, doi: 10.17632/jwsn7tfbrp.1.
+\bibitem{gw} R.~C. Gonzalez and R.~E. Woods, \emph{Digital Image Processing}, 4th ed.,
+Pearson, 2018.
+\bibitem{otsu} N.~Otsu, ``A threshold selection method from gray-level histograms,''
+\emph{IEEE Trans. Syst., Man, Cybern.}, vol.~9, no.~1, pp.~62--66, 1979.
+\end{thebibliography}
+
+\IfFileExists{appendix.tex}{\input{appendix.tex}}{}
+
+\end{document}
